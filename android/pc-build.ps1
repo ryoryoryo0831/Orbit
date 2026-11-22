@@ -29,8 +29,22 @@ $env:ORBIT_VERSION_SUFFIX = "-pc"
 Write-Host "版：1.0.$n-pc"
 
 [string[]]$tasks = if ($Quick) { @("assembleRelease") } else { @("testReleaseUnitTest", "lintRelease", "assembleRelease") }
-& .\gradlew.bat @tasks
-if ($LASTEXITCODE -ne 0) { throw "ビルドに失敗しました" }
+
+# 前のビルドを途中で止めたときなど、Gradle の常駐プロセスがビルドのファイルをつかんだまま残っていると
+# 「別のプロセスが使用中です」で失敗する（2026-11-23 に起きて、原因探しで時間がかかった）。
+# そのときは Gradle を止めて 1 回だけやり直す
+$ErrorActionPreference = "Continue"
+& .\gradlew.bat @tasks 2>&1 | Tee-Object -Variable gradleOut
+$code = $LASTEXITCODE
+if ($code -ne 0 -and (($gradleOut | Out-String) -match "別のプロセスが使用中|プロセスはファイルにアクセスできません|being used by another process|FileSystemException|Cannot access output property|Failed to create MD5 hash")) {
+    Write-Host "ファイルを Gradle がつかんだままだったので、Gradle を止めてやり直します"
+    & .\gradlew.bat --stop | Out-Null
+    Start-Sleep -Seconds 2
+    & .\gradlew.bat @tasks
+    $code = $LASTEXITCODE
+}
+$ErrorActionPreference = "Stop"
+if ($code -ne 0) { throw "ビルドに失敗しました" }
 
 if ($Device) {
     $adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
