@@ -18,6 +18,10 @@ object AppSettings {
     /** VLC のエンジンに必ず渡すオプション */
     val BASE_VLC_OPTIONS = listOf(
         "--audio-time-stretch",     // 速度を変えても声の高さを変えない
+        // libVLC は端末の周波数（多くは 48kHz）に合わせて自分で変換する。指定しないと、入っている中で優先度の高い
+        // 「ugly」（いちばん粗い変換）が選ばれ、44.1kHz の音楽の音質が落ちる（2026-11-26 に見つけた）。VLC for Android と同じく soxr を使う
+        "--audio-resampler=soxr",
+        "--soxr-resampler-quality=3", // High（初期値の 2 は 16bit 向けの中程度）
         // AVI の目次（インデックス）が壊れている・無いときは、聞かずに作り直す
         // （初期設定では英語の確認が出て再生が止まり、作らないとシークがおかしくなる）
         "--avi-index=3",
