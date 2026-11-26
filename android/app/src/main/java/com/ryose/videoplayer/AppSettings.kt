@@ -33,7 +33,8 @@ object AppSettings {
     fun vlcOptions(c: Context): List<String> = buildList {
         addAll(BASE_VLC_OPTIONS)
         add("--deinterlace=${string(c, "deinterlace", "-1")}")
-        add("--deinterlace-mode=blend")
+        // VLC for Android と同じ X（VLC の初期値 auto は X になる）。blend は動く場面で輪郭が二重になる（2026-11-26 にタブレットで見比べた）
+        add("--deinterlace-mode=x")
         add("--freetype-rel-fontsize=${string(c, "sub_size", "16")}")
         add("--freetype-color=${string(c, "sub_color", "16777215")}")
         add("--freetype-outline-thickness=${string(c, "sub_outline", "4")}")
